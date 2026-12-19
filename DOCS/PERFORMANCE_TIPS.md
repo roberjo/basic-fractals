@@ -1,232 +1,55 @@
-# Performance Tips
+# Performance
 
-## Introduction
+## Measured
 
-This guide provides tips and techniques for optimizing the performance of the Fractal Generator on the Apple IIe. Given the hardware limitations, careful optimization is crucial for a good user experience.
+The full Mandelbrot set: 140x192 color pixels, 32 iterations, center
+-0.6, width 3.2. Times are emulated CPU cycles divided by the IIe's 1.023 MHz
+clock.
 
-## Memory Management
+| Engine | Time | Iterations |
+|---|---|---|
+| Applesoft BASIC | about 1 h 45 min (estimated, see below) | about 122,000 |
+| 6502 machine code | 3 min 11 s (195,184,607 cycles) | 122,260 |
 
-### Basic Memory Optimization
+About 1,600 cycles per iteration in machine code, including per-pixel
+overhead: about 33 times as fast as Applesoft.
 
-1. **Clear Memory Before Starting**
-   ```basic
-   NEW
-   CLEAR
-   ```
-   - Frees up all variables
-   - Resets arrays
-   - Clears string space
+**How the Applesoft time was measured.** A full Applesoft run takes hours,
+so the emulator's cycle counter was read as each of the first 19 rows
+started. A least-squares fit of row time against that row's iteration count
+gives about **31,400 cycles per iteration** and **111,000 cycles per pixel**
+of overhead (view math, the interior test, HPLOT), with every row within 3%.
+Applied to the whole picture (122,078 iterations, 4,802 pixels skipped by the
+interior test), that comes to 1.7-1.85 hours.
 
-2. **Minimize Variable Usage**
-   - Reuse variables where possible
-   - Use shorter variable names
-   - Avoid unnecessary string variables
+In both engines the interior test skips the large black regions without
+iterating.
 
-3. **Array Management**
-   - Pre-dimension arrays
-   - Use smallest possible dimensions
-   - Clear arrays when not needed
+## Applesoft speed tricks used in FRACTAL.BAS
 
-### Advanced Memory Techniques
+- **Hot code at the lowest line numbers.** `GOTO` and `GOSUB` search from
+  the start of the program for any line before the current one, so the inner
+  loop lives at lines 40-150 and the menus at 1000 and up.
+- **One-line inner loop.** Line 110 computes both squares, tests, updates
+  and loops with `GOTO 110`, all on one line.
+- **Reuse the squares.** `A = X*X: B = Y*Y` serve both the escape test and
+  the next x.
+- **Create the hot variables first.** Applesoft looks variables up by
+  searching its table in the order they were created. Line 1005 creates
+  `A B X Y N M Q P ...` before anything else, so the inner loop finds them at
+  once. Measured: rows got about 27% faster.
+- **Short names, no `^`.** `X*X` is much faster than `X^2`, which goes
+  through LOG and EXP.
+- **Precomputed color table.** `C%(N)` replaces arithmetic in the plotting
+  path.
+- **Skip what you know.** The cardioid and bulb test.
+- **Variables out of the program's way.** `LOMEM: 16384` puts variables in
+  hi-res page 2, which is never shown. The program can then use everything up
+  to $2000, and nothing gets shuffled when it is edited.
 
-1. **Memory Layout**
-   - Place frequently used variables at start
-   - Group related variables together
-   - Use integer arrays for speed
+## Possible next steps for the 6502 engine
 
-2. **String Optimization**
-   - Minimize string concatenation
-   - Use CHR$ for single characters
-   - Avoid long string operations
-
-## Calculation Speed
-
-### Basic Optimizations
-
-1. **Use Integer Math**
-   ```basic
-   ' Instead of:
-   X = X * 0.5
-   ' Use:
-   X = X / 2
-   ```
-
-2. **Minimize Floating Point**
-   - Use integer counters
-   - Pre-calculate constants
-   - Avoid unnecessary conversions
-
-3. **Loop Optimization**
-   ```basic
-   ' Instead of:
-   FOR I = 1 TO 100
-     X = X + 1
-   NEXT I
-   ' Use:
-   X = X + 100
-   ```
-
-### Advanced Calculation Tips
-
-1. **Lookup Tables**
-   - Pre-calculate common values
-   - Store in arrays
-   - Use for color mapping
-
-2. **Early Exit Conditions**
-   ```basic
-   IF X * X + Y * Y > 4 THEN GOTO ESCAPE
-   ```
-
-3. **Symmetry Exploitation**
-   - Calculate only half the image
-   - Mirror results
-   - Save 50% calculation time
-
-## Graphics Optimization
-
-### Screen Updates
-
-1. **Minimize HPLOT Calls**
-   - Plot multiple points at once
-   - Use HPLOT TO for lines
-   - Buffer updates when possible
-
-2. **Color Management**
-   - Minimize color changes
-   - Group similar colors
-   - Use color cycling efficiently
-
-3. **Screen Clearing**
-   ```basic
-   CALL -1998  ' Fast clear
-   ```
-
-### Advanced Graphics
-
-1. **Double Buffering**
-   - Use two screen buffers
-   - Draw in background
-   - Swap when ready
-
-2. **Partial Updates**
-   - Only redraw changed areas
-   - Track dirty regions
-   - Update incrementally
-
-## Program Structure
-
-### Code Organization
-
-1. **Subroutine Optimization**
-   - Keep subroutines short
-   - Minimize parameter passing
-   - Use global variables carefully
-
-2. **Line Number Strategy**
-   - Space line numbers evenly
-   - Leave room for additions
-   - Group related routines
-
-3. **Error Handling**
-   - Use efficient error checks
-   - Minimize error recovery code
-   - Fail fast when possible
-
-## User Interface
-
-### Input Handling
-
-1. **Keyboard Input**
-   ```basic
-   GET K$  ' Fast single character
-   ```
-
-2. **Menu Navigation**
-   - Use direct jumps
-   - Minimize menu levels
-   - Cache common operations
-
-3. **Status Updates**
-   - Update only when needed
-   - Use efficient display
-   - Minimize screen writes
-
-## Disk Operations
-
-### File Management
-
-1. **Save Operations**
-   - Save only necessary data
-   - Use binary format
-   - Compress when possible
-
-2. **Load Operations**
-   - Load incrementally
-   - Verify data integrity
-   - Handle errors gracefully
-
-3. **Disk Access**
-   - Minimize disk operations
-   - Cache when possible
-   - Use efficient file formats
-
-## Testing and Debugging
-
-### Performance Monitoring
-
-1. **Timing Tests**
-   ```basic
-   T1 = TI  ' Start time
-   ' ... code ...
-   T2 = TI  ' End time
-   PRINT T2 - T1
-   ```
-
-2. **Memory Checks**
-   ```basic
-   PRINT FRE(0)  ' Free memory
-   ```
-
-3. **Error Tracking**
-   - Log performance issues
-   - Monitor common bottlenecks
-   - Track optimization results
-
-## Advanced Techniques
-
-### Assembly Language
-
-1. **Machine Language Routines**
-   - Use for critical sections
-   - Optimize inner loops
-   - Handle graphics directly
-
-2. **ROM Routines**
-   - Leverage built-in functions
-   - Use system calls
-   - Minimize custom code
-
-3. **Hardware Features**
-   - Use hardware acceleration
-   - Leverage special modes
-   - Optimize for specific hardware
-
-## Best Practices
-
-### General Guidelines
-
-1. **Code Organization**
-   - Keep related code together
-   - Use consistent naming
-   - Document optimizations
-
-2. **Testing Strategy**
-   - Test on real hardware
-   - Verify performance gains
-   - Document results
-
-3. **Maintenance**
-   - Keep optimization notes
-   - Document trade-offs
-   - Plan for future improvements 
+- Use the symmetry about the real axis for views that straddle it: nearly
+  2x faster on the full set.
+- A dedicated squaring table, saving one table lookup per square.
+- Periodicity checking for deep-interior points away from the cardioid.

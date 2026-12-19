@@ -1,27 +1,21 @@
-FRACTAL GENERATOR - KEYBOARD COMMANDS
+APPLE II FRACTAL EXPLORER 2.0 - KEYS
 
-MAIN MENU:
-1-6: Select menu options
+MAIN MENU
+ 1  MANDELBROT SET        4  FAMOUS PLACES
+ 2  JULIA SET             5  SETTINGS
+ 3  SIERPINSKI TRIANGLE   6  HELP
+ E  SWITCH ENGINE (6502 / APPLESOFT)
+ Q  QUIT
 
-DURING FRACTAL VIEWING:
-Arrow Keys: Pan/scroll
-Space: Zoom in
-Z: Zoom out
-S: Save current view
-L: Load saved view
-ESC: Return to main menu
+WHILE A PICTURE IS ON THE SCREEN
+ ARROWS OR I J K L   MOVE A QUARTER SCREEN
+ SPACE OR +          ZOOM IN 2X
+ Z OR -              ZOOM OUT 2X
+ C                   NEXT COLOR SCHEME
+ E                   SWITCH ENGINE AND REDRAW
+ R                   DRAW AGAIN
+ ?                   POSITION, WIDTH, ITERATIONS
+ T                   HIDE THE TEXT
+ ESC OR Q            BACK TO THE MENU
 
-COLOR CONTROLS:
-C: Cycle through color schemes
-+: Increase iteration count
--: Decrease iteration count
-
-NAVIGATION:
-B: Bookmark current view
-G: Go to bookmarked view
-R: Reset view to default
-
-SETTINGS:
-F1: Display coordinates
-F2: Toggle progress indicator
-F3: Adjust escape radius 
+ANY KEY STOPS A DRAWING AND DOES WHAT THAT KEY DOES.

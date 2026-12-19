@@ -1,0 +1,29 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install cc65 and Python packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cc65
+          pip install -r requirements-dev.txt
+      - name: Lint, assemble, tokenize, build the disk
+        run: make
+      - name: Committed disk image matches the sources
+        run: git diff --exit-code dist/
+      - name: Tests (includes the 6502 simulation, a few minutes)
+        run: make test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FRACTALS
+          path: dist/

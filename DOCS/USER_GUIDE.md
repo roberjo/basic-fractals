@@ -1,160 +1,104 @@
 # User Guide
 
-## Introduction
+## Starting up
 
-Welcome to the Apple IIe BASIC Fractal Generator! This guide will help you understand and use all the features of this program to create and explore beautiful fractal patterns.
+Boot `FRACTALS.dsk` (see [INSTALLATION.md](INSTALLATION.md)). After a few
+seconds you'll see `RUN` typed at the `]` prompt by itself, and then the menu:
 
-## Getting Started
+```text
+ APPLE II FRACTAL EXPLORER 2.0
 
-### Loading the Program
+ 1  MANDELBROT SET
+ 2  JULIA SET
+ 3  SIERPINSKI TRIANGLE
+ 4  FAMOUS PLACES
+ 5  SETTINGS
+ 6  HELP
 
-1. Insert the program disk
-2. Type `LOAD FRACTAL.BAS`
-3. Type `RUN` to start
+ E  ENGINE: 6502 MACHINE CODE
+ Q  QUIT
+```
 
-### Main Menu
+## Engines
 
-The program starts with a main menu offering these options:
-1. Mandelbrot Set
-2. Julia Set
-3. Sierpinski Triangle
-4. Settings
-5. Help
-6. Exit
+**E** switches between the two renderers.
 
-## Fractal Types
+| | 6502 machine code | Applesoft BASIC |
+|---|---|---|
+| Full Mandelbrot (32 iterations) | about 3 minutes | about 1 hour 45 minutes |
+| Math | 16-bit fixed point, steps of 1/4096 | 9-digit floating point |
+| Deepest zoom | view width 0.05 | effectively unlimited |
 
-### Mandelbrot Set
+If you zoom past what the 6502 engine can do, the program uses Applesoft for
+that view by itself and switches back when you zoom out. Typing the program
+in by hand (no disk) gives you the Applesoft engine only, and the menu says
+`(NO MANDEL.BIN)`.
 
-The Mandelbrot set is the most famous fractal. To explore it:
-1. Select option 1 from main menu
-2. Use arrow keys to navigate
-3. Press space to zoom in
-4. Press Z to zoom out
-5. Press ESC to return to menu
+## Exploring
 
-### Julia Sets
+When a picture finishes you'll hear a beep. Then:
 
-Julia sets are related to the Mandelbrot set but offer different patterns:
-1. Select option 2 from main menu
-2. Choose from predefined Julia sets
-3. Customize parameters in settings
-4. Navigate as with Mandelbrot set
+| Key | Does |
+|---|---|
+| Arrows, or I J K L | Move a quarter screen |
+| Space or + | Zoom in 2x on the center |
+| Z or - | Zoom out 2x |
+| C | Next color scheme, and redraw |
+| E | Switch engine, and redraw |
+| R | Draw again |
+| ? | Show position, width, iteration count and engine under the picture |
+| T | Hide that text again |
+| Esc or Q | Back to the menu |
 
-### Sierpinski Triangle
+**Any key stops a drawing in progress and does what that key does.** To
+skip somewhere, keep pressing arrows without waiting for each picture to
+finish. The 6502 engine checks the keyboard after every row. Applesoft checks
+after every row too, but its rows take much longer.
 
-A classic example of a self-similar fractal:
-1. Select option 3 from main menu
-2. Watch as the triangle is generated
-3. Press any key to return to menu
+## Famous places
 
-## Navigation and Exploration
+| # | Place | Center | Width |
+|---|---|---|---|
+| 1 | The whole Mandelbrot set | -0.6, 0 | 3.2 |
+| 2 | Seahorse Valley | -0.77, 0.13 | 0.35 |
+| 3 | The north bulb | -0.11, 0.89 | 0.3 |
+| 4 | The antenna spiral | -0.16, 1.035 | 0.12 |
+| 5 | A mini Mandelbrot | -1.765, 0 | 0.1 |
+| 6 | Julia: Douady's rabbit | c = -0.123 + 0.745i | 3.2 |
+| 7 | Julia: the classic | c = -0.7 + 0.27015i | 3.2 |
+| 8 | Julia: San Marco | c = -0.75 + 0i | 3.2 |
+| 9 | Julia: Siegel disk | c = -0.391 - 0.587i | 3.2 |
 
-### Basic Navigation
+The table is in DATA statements at lines 3600-3680 if you want to add your
+own.
 
-- Arrow Keys: Move view in corresponding direction
-- Space: Zoom in at cursor position
-- Z: Zoom out
-- R: Reset to default view
+## Settings
 
-### Advanced Navigation
+- **Iterations (8-255).** More iterations show more detail at the edge of
+  the set but take longer, mostly for points inside the set. 32 suits the
+  full view. Use 64-128 for zoomed views.
+- **Colors.**
+  1. Green / violet / white bands.
+  2. Orange / blue / white bands.
+  3. White and black stripes, alternating with the escape count.
 
-- B: Bookmark current view
-- G: Go to bookmarked view
-- F1: Display current coordinates
-- F2: Toggle progress indicator
+  The Apple II can't mix the two color groups within one 7-pixel byte, so
+  each scheme stays inside one group.
+- **Julia constant.** The *c* used by option 2. Interesting values sit near
+  the edge of the Mandelbrot set.
 
-## Customization
+## Sierpinski triangle
 
-### Settings Menu
-
-Access the settings menu to adjust:
-- Iteration count (5-100)
-- Escape radius
-- Color scheme
-- Screen dimensions
-
-### Color Schemes
-
-Three color schemes are available:
-1. Classic (default)
-2. Rainbow
-3. Grayscale
-
-## Saving and Loading
-
-### Saving Views
-
-1. Navigate to desired view
-2. Press S
-3. Enter filename
-4. Press RETURN
-
-### Loading Views
-
-1. Press L
-2. Select from saved views
-3. Press RETURN
-
-## Performance Tips
-
-1. Lower iteration count for faster rendering
-2. Use smaller screen areas for detailed views
-3. Save interesting views for later
-4. Clear memory before long sessions
-
-## Common Tasks
-
-### Finding Interesting Areas
-
-1. Start with default Mandelbrot view
-2. Zoom into edges of main cardioid
-3. Look for spiral patterns
-4. Bookmark interesting finds
-
-### Creating Custom Julia Sets
-
-1. Select Julia Set option
-2. Adjust parameters in settings
-3. Experiment with different values
-4. Save successful combinations
+Option 3 plays the chaos game. Start at a point, then 30,000 times pick one
+of the three corners at random and move halfway toward it. The triangle
+appears out of the noise. Any key stops it early.
 
 ## Troubleshooting
 
-### Slow Performance
-
-- Reduce iteration count
-- Use smaller view area
-- Clear memory with NEW
-- Check for memory expansion
-
-### Graphics Issues
-
-- Verify high-resolution mode
-- Check monitor connection
-- Reset video mode
-- Clear screen with CALL -1998
-
-## Advanced Features
-
-### Color Cycling
-
-1. Generate fractal
-2. Press C to cycle colors
-3. Adjust speed in settings
-4. Press ESC to stop
-
-### Custom Coordinates
-
-1. Press F1 to see coordinates
-2. Note interesting positions
-3. Enter coordinates manually
-4. Save for later use
-
-## Support
-
-For additional help:
-1. Press 5 in main menu
-2. Check keyboard commands
-3. Refer to technical reference
-4. Contact support through help menu 
+| What you see | Why, and what to do |
+|---|---|
+| `]` prompt and nothing happens | The disk didn't boot. Check it's in drive 1 (slot 6), then type `PR#6`. |
+| Menu says `(NO MANDEL.BIN)` | You typed or pasted the BASIC program without the disk. Only Applesoft is available. |
+| Drawing is very slow | You're on the Applesoft engine. Press E, or zoom out past width 0.05. |
+| Blocky edges when zoomed in close | The 6502's 1/4096 steps. Press E to redraw with Applesoft. |
+| `?OUT OF MEMORY` after editing the program | The program must end below $2000 (hi-res page 1). `make` checks this. |

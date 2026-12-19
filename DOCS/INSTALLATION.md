@@ -1,92 +1,46 @@
-# Installation and Setup Guide
+# Installation
 
-## Prerequisites
+You need an Apple IIe (any 64K Apple II with Applesoft in ROM should work),
+real or emulated. The program has been tested on Apple //jse emulating an
+Enhanced Apple IIe.
 
-Before installing the Fractal Generator, ensure you have:
-- Apple IIe computer with 64K RAM
-- Working 5.25" floppy disk drive
-- High-resolution graphics capability
-- Applesoft BASIC in ROM or on disk
+## In a browser emulator (easiest)
 
-## Installation Steps
+**Apple //jse** (<https://www.scullinsteel.com/apple2/e>):
 
-### 1. Prepare the Disk
+1. Click the folder icon next to **Disk 1**, choose `dist/FRACTALS.dsk`, then
+   **Open**.
+2. Click on the screen and type `PR#6`, then Return.
+3. Optional: **Options (F4) → Accelerated** runs it about 4x faster than a
+   real IIe.
 
-1. Format a blank 5.25" floppy disk
-2. Label the disk "FRACTAL GENERATOR"
+**Apple2TS** (<https://apple2ts.com>): drag `FRACTALS.dsk` onto drive 1
+(not tested yet; reports welcome).
 
-### 2. Copy Program Files
+## In a desktop emulator
 
-1. Insert the source disk containing the program
-2. Copy the following files to your formatted disk:
-   - `FRACTAL.BAS` (main program)
-   - Any additional support files
+AppleWin, MAME (`mame apple2ee -flop1 FRACTALS.dsk`), Virtual ][ and
+microM8 all read `.dsk` images. Put the disk in slot 6, drive 1 and boot.
 
-### 3. Verify Installation
+## On real hardware
 
-1. Insert the disk into your Apple IIe
-2. Boot the system
-3. Type `CATALOG` to verify files are present
-4. Type `LOAD FRACTAL.BAS` to load the program
-5. Type `RUN` to start the program
+`FRACTALS.dsk` is a standard 140K DOS-order image. Ways to get it onto a
+real machine:
 
-## Memory Management
+- **Floppy Emu / BMOW** or another SD-card floppy emulator: copy the file to
+  the card and select it.
+- **ADTPro**: send it to a blank 5.25" floppy over serial or audio.
+- **A modern PC with a Disk II-compatible interface** (Applesauce, Greaseweazle).
 
-The program requires careful memory management due to the Apple IIe's limited RAM:
+The loader drives the Disk II stepper motor itself (`asm/boot.s`, `seek`). It
+works in emulators. Treat a real-drive run as unproven until someone reports
+one.
 
-- Program size: ~16K
-- Graphics buffer: ~54K
-- Variables and arrays: ~8K
-- Free memory: ~2K
+## Typing it in (no disk)
 
-### Memory Optimization Tips
+`FRACTAL.BAS` is plain Applesoft. Paste it into an emulator, or type it in
+the way magazine listings were. You'll have the Applesoft engine only: the
+6502 engine needs `MANDEL.BIN` loaded at $6000.
 
-1. Clear memory before loading:
-   ```
-   NEW
-   ```
-2. Remove unnecessary programs from memory
-3. Use `CLEAR` command to reset variables
-4. Consider using a RAM expansion card if available
-
-## Troubleshooting Installation
-
-### Common Issues
-
-1. **"OUT OF MEMORY" Error**
-   - Clear memory with `NEW`
-   - Remove other programs
-   - Check for memory expansion
-
-2. **"FILE NOT FOUND" Error**
-   - Verify disk is inserted
-   - Check file name spelling
-   - Ensure disk is properly formatted
-
-3. **Graphics Issues**
-   - Verify high-resolution graphics capability
-   - Check monitor connection
-   - Ensure proper video mode
-
-## Advanced Setup
-
-### Custom Configuration
-
-You can modify the following parameters in the program:
-- Screen dimensions
-- Default iteration count
-- Color schemes
-- Memory allocation
-
-### Disk Space Requirements
-
-- Program file: ~16K
-- Saved configurations: ~1K each
-- Documentation: ~8K
-
-## Support
-
-For additional installation help:
-1. Refer to the troubleshooting guide
-2. Check the technical reference
-3. Contact support through the program's help menu 
+If you have DOS 3.3 or ProDOS, you can get both: `BLOAD MANDEL.BIN,A$6000`
+(`dist/MANDEL.BIN`), then `HIMEM: 24576`, then `RUN FRACTAL`.

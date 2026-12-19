@@ -8,7 +8,12 @@ Mandelbrot sets, Julia sets and the Sierpinski triangle on an Apple IIe, with
 **two engines you can race**: the whole explorer in Applesoft BASIC, and a
 3.5 KB 6502 machine-code renderer that draws the same picture far faster.
 
-<p align="center"><img src="DOCS/images/mandelbrot.png" width="560" alt="The Mandelbrot set in Apple II hi-res colors"></p>
+### [▶ Play it in your browser](https://www.scullinsteel.com/apple2/e#https://raw.githubusercontent.com/roberjo/basic-fractals/main/dist/FRACTALS.dsk)
+
+No install: the link opens the Apple //jse emulator with the disk already in
+the drive. Wait for the menu, then press **1**.
+
+<p align="center"><img src="DOCS/images/demo.gif" width="560" alt="The 6502 engine drawing the Mandelbrot set line by line in the emulator, then zooming in (sped up)"></p>
 
 | Full Mandelbrot, 140x192, 32 iterations, 1.023 MHz | Time |
 |---|---|
@@ -23,6 +28,9 @@ pixel), applied to the whole picture; see
 engine about 33 times as fast.
 
 ## Run it
+
+The quickest way is the **Play it in your browser** link above. To load the
+disk yourself:
 
 1. Open an Apple IIe emulator in your browser, for example
    [Apple //jse](https://www.scullinsteel.com/apple2/e) or
@@ -103,6 +111,7 @@ DOCS/                  user guide, technical reference, math
 
 ## Documentation
 
+- [The build story](DOCS/BUILD_STORY.md): how it went from not running to a bootable disk
 - [User guide](DOCS/USER_GUIDE.md): menus, keys, famous places
 - [Installation](DOCS/INSTALLATION.md): emulators, real hardware, typing it in
 - [Technical reference](DOCS/TECHNICAL_REFERENCE.md): memory map, the 6502 interface, the boot loader, the toolchain

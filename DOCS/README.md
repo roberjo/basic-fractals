@@ -6,3 +6,4 @@
 4. [Technical reference](TECHNICAL_REFERENCE.md): memory map, 6502 interface, boot loader, toolchain
 5. [Performance](PERFORMANCE_TIPS.md): measurements and the Applesoft speed tricks used
 6. [Fractal math](FRACTAL_MATH.md)
+7. [The build story](BUILD_STORY.md): how it was built and tested, and how to play it

@@ -95,10 +95,39 @@ class LinterTest(unittest.TestCase):
         self.assertTrue(any("lowercase" in m for m in msgs))
         self.assertTrue(any("can't type or show" in m for m in msgs))
 
+    def test_colon_in_unquoted_data(self):
+        msgs = self.messages("10 DATA JULIA: THE CLASSIC,1,2\n")
+        self.assertTrue(any("ends the DATA statement" in m for m in msgs))
+        # Quoted, or a colon followed by real code, is fine.
+        self.assertEqual(self.messages('10 DATA "JULIA: THE CLASSIC",1,2\n'), [])
+        self.assertEqual(self.messages("10 DATA 1,2: PRINT 3\n"), [])
+        self.assertEqual(self.messages("10 DATA 1,2: X = 3\n"), [])
+
+    def test_string_wider_than_screen(self):
+        msgs = self.messages('10 PRINT "' + "X" * 41 + '"\n')
+        self.assertTrue(any("40-column" in m for m in msgs))
+        self.assertEqual(self.messages('10 PRINT "' + "X" * 40 + '"\n'), [])
+
     def test_cli_exit_codes(self):
         self.assertEqual(applesoft.main(["applesoft.py", "lint", os.path.join(ROOT, "FRACTAL.BAS")]), 0)
         self.assertEqual(applesoft.main(["applesoft.py", "lint",
                                          os.path.join(ROOT, "tests/fixtures/FRACTAL_v1.BAS")]), 1)
+
+
+class DataTest(unittest.TestCase):
+    def test_read_splits_like_applesoft(self):
+        lines = applesoft.parse_source('10 DATA A B , "C:D",3: PRINT 4\n20 DATA E\n')
+        self.assertEqual(applesoft.data_values(lines), ["A B", "C:D", "3", "E"])
+
+    def test_famous_places_read_cleanly(self):
+        """Lines 3520/3540 READ N$ and six numbers, nine times."""
+        values = applesoft.data_values(applesoft.parse_source(read("FRACTAL.BAS")))
+        self.assertEqual(len(values), 9 * 7)
+        for k in range(9):
+            name, *nums = values[k * 7:k * 7 + 7]
+            self.assertTrue(name, k)
+            for v in nums:
+                float(v)  # READ into a numeric variable: SYNTAX ERROR if this fails
 
 
 if __name__ == "__main__":

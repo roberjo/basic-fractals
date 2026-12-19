@@ -27,10 +27,10 @@ does not diverge when iterated from z = 0.
 
 ### Implementation Notes
 
-- The program uses the escape-time algorithm
-- Points are colored based on iteration count
-- The escape radius is typically set to 4
-- Symmetry is exploited to reduce calculations
+- Escape-time algorithm: iterate until |z|² ≥ 4 or the iteration limit
+- Points are colored by escape count (mod 3, or odd/even for scheme 3)
+- Points in the main cardioid and the period-2 bulb are recognized by
+  formula and skipped (FRACTAL.BAS lines 80-90, `interior` in mandel.s)
 
 ## Julia Sets
 
@@ -85,48 +85,35 @@ The Sierpinski triangle is a fractal formed by:
 
 ### Implementation Notes
 
-- Uses the chaos game algorithm
-- Random point selection for efficiency
-- Fixed number of iterations (10,000)
-- Color based on iteration count
+- Chaos game: move halfway toward a randomly chosen corner, 30,000 times
+- Plotted in white (two-pixel dots); any key stops early
 
 ## Color Mapping
 
 ### Iteration Count Coloring
 
-1. **Basic Scheme**
-   - Black: Inside the set
-   - Colors: Based on escape time
-   - Modulo operation for cycling
+The Apple II hi-res screen has six colors and two palettes that can't be mixed
+within one byte, so the program cycles through three colors from one palette:
+escape count mod 3 picks green, violet or white (or orange, blue, white).
+Black is the set itself. Scheme 3 draws only odd escape counts, in white,
+which shows the contour bands clearly.
 
-2. **Smooth Coloring**
-   - Uses continuous iteration count
-   - Logarithmic scaling
-   - Color gradient interpolation
-
-3. **Histogram Coloring**
-   - Normalizes iteration counts
-   - Creates more uniform distribution
-   - Better visual representation
+Smooth and histogram coloring need many more shades than the Apple II has,
+so the program doesn't use them.
 
 ## Mathematical Optimization
 
 ### Speed Improvements
 
-1. **Early Escape**
-   - Test if |z| > 2
-   - Use squared magnitudes
-   - Avoid square root calculations
+1. **Early Escape** (used)
+   - Compare |z|² with 4, so no square root
+   - The 6502 engine also escapes at once if |x| or |y| ≥ 2
 
-2. **Periodicity Checking**
-   - Detect cycles in iteration
-   - Skip redundant calculations
-   - Use lookup tables
+2. **Interior detection** (used)
+   - Cardioid and period-2 bulb tests skip the slowest points
 
-3. **Symmetry Exploitation**
-   - Mandelbrot set is symmetric
-   - Calculate only one half
-   - Mirror results
+3. **Not used yet:** periodicity checking (detect cycles) and symmetry about
+   the real axis (draw half, mirror it). See PERFORMANCE_TIPS.md.
 
 ## Advanced Concepts
 

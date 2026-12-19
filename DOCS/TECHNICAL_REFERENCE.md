@@ -1,170 +1,110 @@
 # Technical Reference
 
-## Program Structure
+## Memory map
 
-### Memory Layout
+| Address | Use |
+|---|---|
+| $0220-$02BD | Boot hook (only while loading; it's Applesoft's input buffer) |
+| $02F0-$02FB | Boot loader variables (only while loading) |
+| $0801-~$1BE0 | `FRACTAL.BAS`, tokenized (must end below $2000) |
+| $2000-$3FFF | Hi-res page 1: the picture |
+| $4000-$5FFF | `LOMEM: 16384`: BASIC variables and arrays. Also the loader's staging area while booting |
+| $6000-$6DAF | `MANDEL.BIN` (`HIMEM: 24576` keeps strings below it) |
+| $F0-$FF | Zero page used by `MANDEL.BIN`, saved and restored on every call |
 
-```
-$0800-$0FFF: Program Code
-$1000-$1FFF: Variables and Arrays
-$2000-$3FFF: Graphics Buffer 1
-$4000-$5FFF: Graphics Buffer 2
-$6000-$7FFF: Color Buffer
-$8000-$BFFF: Free Memory
-```
+## The 6502 renderer (`asm/mandel.s`)
 
-### Key Variables
+### Calling it from BASIC
 
-```basic
-C%(280,192): Color buffer array
-P%(280,192): Pixel buffer array
-L%(16): Lookup table for iterations
-K$(10): Keyboard buffer
-```
+POKE the parameter block, then `CALL 24576`. Lines 600-740 of `FRACTAL.BAS`
+do exactly this.
 
-## Graphics Implementation
+| Address | Dec | Size | Meaning |
+|---|---|---|---|
+| $6003 | 24579 | 3 | Left edge, Q4.20 (1.0 = 2^20), two's complement |
+| $6006 | 24582 | 3 | Top edge, Q4.20 |
+| $6009 | 24585 | 3 | Column step (added), Q4.20 |
+| $600C | 24588 | 3 | Row step (subtracted), Q4.20 |
+| $600F | 24591 | 1 | Iteration limit 1-255 |
+| $6010 | 24592 | 1 | 0 Mandelbrot, 1 Julia |
+| $6011 | 24593 | 2 | Julia c, real part, Q4.12 (1.0 = 4096) |
+| $6013 | 24595 | 2 | Julia c, imaginary part, Q4.12 |
+| $6015 | 24597 | 1 | Color scheme 1-3 |
+| $6016 | 24598 | 1 | **Out:** key that stopped the drawing (+128), or 0 |
+| $6017 | 24599 | 3 | **Out:** total iterations computed |
+| $601A | 24602 | 4 | `FRAC` signature, so BASIC can tell it's loaded |
 
-### Screen Modes
+Coordinates step in 24 bits, so 140 additions don't pile up rounding error.
+The iteration itself runs in 16 bits (Q4.12, range ±8).
 
-- High-Resolution Graphics Mode 2 (HGR2)
-- 280×192 pixel resolution
-- 6-color palette
+### The iteration
 
-### Color Mapping
+For each point: if |x| ≥ 2 or |y| ≥ 2, escape. Otherwise compute x², y²
+and escape if x² + y² ≥ 4. Otherwise `y ← 2xy + ci`, `x ← x² - y² + cr`. The
+order is the same as in Applesoft, so both engines count iterations the same
+way, and the early |x| ≥ 2 test keeps every square below 4.0 so nothing
+overflows.
 
-```basic
-COLOR 0: Black
-COLOR 1: Green
-COLOR 2: Violet
-COLOR 3: White
-COLOR 4: Black
-COLOR 5: Orange
-COLOR 6: Blue
-```
+**Multiplying.** Values are made positive, shifted left 2 bits (w = 4v,
+less than 2^16) and multiplied as 16 x 16 bits using three or four 8 x 8
+products. The top 16 bits of the result are the Q4.12 answer:
+`(4a·4b)/65536 = ab/4096`. Each 8 x 8 product is
 
-## Mathematical Implementation
-
-### Mandelbrot Set Algorithm
-
-```basic
-Z(n+1) = Z(n)² + C
-where:
-Z = complex number
-C = constant
-```
-
-### Optimization Techniques
-
-1. Fixed-point arithmetic
-2. Early escape testing
-3. Symmetry exploitation
-4. Lookup tables for common values
-
-## Performance Considerations
-
-### Memory Usage
-
-- Program: 16K
-- Graphics: 54K
-- Variables: 8K
-- Free: 2K
-
-### Speed Optimization
-
-1. Use integer math where possible
-2. Minimize floating-point operations
-3. Precompute common values
-4. Use FOR-NEXT instead of WHILE-WEND where appropriate
-
-## File Formats
-
-### Configuration Files
-
-```
-Line 1: XMIN,XMAX
-Line 2: YMIN,YMAX
-Line 3: MAXITER
-Line 4: ESCAPE
-Line 5: COLORSCHEME
+```text
+a*b = f(a+b) - f(|a-b|)        f(n) = floor(n*n/4), n = 0..511
 ```
 
-### Saved Images
+The two floors cancel because a+b and a-b have the same parity, so this is
+exact. A square needs only `f(2n)`.
 
-- Binary format
-- 280×192 resolution
-- 6-color palette
-- ~54K per image
+**Interior test (Mandelbrot only).** A point is in the main cardioid if
+q(q + x - ¼) < y²/4, where q = (x - ¼)² + y². It is in the period-2 bulb if
+(x + 1)² + y² < 1/16. Each operand is range-checked first.
 
-## Error Handling
+**Colors.** The escape count n maps to a 2-bit code through a 256-byte
+table. Bit 0 is the odd screen pixel of the pair (green, or orange) and bit
+1 is the even pixel (violet, or blue); both together make white. Scheme 2
+fills the screen with $80 first so every byte uses the orange/blue palette.
+The rule matches `FRACTAL.BAS` line 1910.
 
-### Common Error Codes
+### Testing
 
-```
-1: OUT OF MEMORY
-2: FILE NOT FOUND
-3: INVALID PARAMETER
-4: DISK ERROR
-5: GRAPHICS ERROR
-```
+`tools/fractal_ref.py` repeats the 6502 arithmetic operation by operation in
+Python. `tests/test_mandel.py` runs the real `MANDEL.BIN` on py65 (no Apple
+ROMs needed) and requires every byte of the hi-res page, and the iteration
+count, to match. It also pins a SHA-256 of the full Mandelbrot screen.
 
-### Recovery Procedures
+## The boot loader (`asm/boot.s`)
 
-1. Clear memory with NEW
-2. Reset video mode
-3. Check disk status
-4. Verify parameters
+Apple's DOS 3.3 isn't ours to redistribute, so the disk boots itself:
 
-## System Calls
+1. The Disk II boot ROM loads physical sectors 0-1 of track 0 to $0800,
+   because byte $0800 is 2.
+2. The loader resets the I/O hooks (`PR#6` leaves the output hook pointing
+   at the disk ROM), prints a banner, copies a small hook to $0220, points the
+   keyboard input vector (KSW) at it, and cold-starts Applesoft at $E000.
+3. At Applesoft's first `]` prompt, the hook runs instead of the keyboard. It
+   re-reads the boot sectors with the ROM's own sector reader ($C65C). The ROM
+   jumps to $0801 after every sector, and a flag in page 2 routes that to
+   phase 2.
+4. Phase 2 steps the head one half-track at a time and reads the payload:
+   the program to $4000 and `MANDEL.BIN` to $6000.
+5. The hook copies the program to $0801, sets VARTAB and PRGEND to its end and
+   HIMEM to $6000, then returns `R`, `U`, `N`, Return as keystrokes and gives
+   the keyboard back.
 
-### Apple IIe Specific
+The payload starts at track 0, physical sector 2, in physical order.
+`tools/mkdisk.py` writes each page to its DOS-order position in the `.dsk`.
 
-```basic
-CALL -1998: Clear screen
-HGR2: Enter high-res mode
-HCOLOR=: Set color
-HPLOT: Plot point
-```
+## The toolchain
 
-## Development Notes
+| Tool | Does |
+|---|---|
+| `tools/applesoft.py lint` | Hidden keywords (`COLORSCHEME` → `COL OR SCHEME`); spaced keywords (`PA THEN` → `P AT HEN`); two-letter name collisions; other dialects' statements (`WHILE`, `MOD`, `SELECT`...); missing GOTO/GOSUB targets; line order; lowercase; non-Apple characters; integer FOR variables; lines too long to type |
+| `tools/applesoft.py tokenize` | The ROM's rules: spaces dropped, first match in table order, the `AT`/`ATN`/`A TO` special case, literal strings, REM and DATA |
+| `tools/applesoft.py list` | Detokenizes a program, and checks its link pointers |
+| `tools/mkdisk.py` | Boot sectors + payload → 143,360-byte `.dsk` |
+| `tools/hgr2png.py` | Hi-res memory → PNG with approximate NTSC colors |
 
-### Code Organization
-
-1. Main program structure
-2. Fractal calculation routines
-3. Graphics handling
-4. User interface
-5. File operations
-
-### Testing Procedures
-
-1. Memory usage verification
-2. Graphics mode testing
-3. Calculation accuracy
-4. User input handling
-5. File operations
-
-## Limitations
-
-### Hardware Constraints
-
-1. 64K RAM limit
-2. 1MHz processor speed
-3. 6-color palette
-4. 280×192 resolution
-
-### Software Constraints
-
-1. Applesoft BASIC limitations
-2. Floating-point precision
-3. File system capacity
-4. Memory fragmentation
-
-## Future Enhancements
-
-### Planned Features
-
-1. Additional fractal types
-2. Enhanced color schemes
-3. Improved file handling
-4. Memory optimization
-5. User interface improvements 
+CI (`.github/workflows/build.yml`) runs `make`, `make test`, and fails if
+`dist/` doesn't match what the sources build.

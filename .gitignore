@@ -50,3 +50,8 @@ modules.order
 Module.symvers
 Mkfile.old
 dkms.conf
+
+# Apple II build output (dist/ is committed on purpose)
+build/
+.venv/
+__pycache__/

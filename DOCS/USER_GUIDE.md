@@ -25,7 +25,7 @@ seconds you'll see `RUN` typed at the `]` prompt by itself, and then the menu:
 
 | | 6502 machine code | Applesoft BASIC |
 |---|---|---|
-| Full Mandelbrot (32 iterations) | about 3 minutes | about BASIC_TIME |
+| Full Mandelbrot (32 iterations) | about 3 minutes | about 1 hour 45 minutes |
 | Math | 16-bit fixed point, steps of 1/4096 | 9-digit floating point |
 | Deepest zoom | view width 0.05 | effectively unlimited |
 

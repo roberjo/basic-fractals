@@ -12,11 +12,15 @@ Mandelbrot sets, Julia sets and the Sierpinski triangle on an Apple IIe, with
 
 | Full Mandelbrot, 140x192, 32 iterations, 1.023 MHz | Time |
 |---|---|
-| Applesoft BASIC engine | BASIC_TIME |
+| Applesoft BASIC engine | about 1 hour 45 minutes |
 | 6502 machine-code engine | **3 min 11 s** |
 
-Both times are counted in emulated CPU cycles at a real Apple IIe's clock
-speed, not stopwatch estimates.
+Both come from emulated CPU cycles at a real Apple IIe's clock speed, not a
+stopwatch. The 6502 time is a full measured run. The Applesoft time comes
+from 19 measured rows (about 31,400 cycles per iteration plus 111,000 per
+pixel), applied to the whole picture; see
+[DOCS/PERFORMANCE_TIPS.md](DOCS/PERFORMANCE_TIPS.md). That makes the 6502
+engine about 33 times as fast.
 
 ## Run it
 

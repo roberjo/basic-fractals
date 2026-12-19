@@ -265,6 +265,45 @@ def _targets(items: list[Item]):
             i += 1
 
 
+def data_values(lines: list[Line]) -> list[str]:
+    """Every DATA item in program order, split the way READ splits them.
+
+    An unquoted item ends at a comma or a colon, and a colon also ends the
+    DATA statement: the rest of the line is ordinary code, not data.
+    """
+    out: list[str] = []
+    for ln in lines:
+        t = ln.text
+        for it in ln.items:
+            if not (it.is_token and it.value == T_DATA):
+                continue
+            k = it.end
+            while True:
+                while k < len(t) and t[k] == " ":
+                    k += 1
+                if k < len(t) and t[k] == '"':
+                    e = t.find('"', k + 1)
+                    e = len(t) if e < 0 else e
+                    out.append(t[k + 1:e])
+                    k = e + 1
+                    while k < len(t) and t[k] == " ":
+                        k += 1
+                else:
+                    e = k
+                    while e < len(t) and t[e] not in ",:":
+                        e += 1
+                    out.append(t[k:e].rstrip())
+                    k = e
+                if k < len(t) and t[k] == ",":
+                    k += 1
+                    continue
+                break
+    return out
+
+
+_ASSIGN = re.compile(r"\s*[A-Z][A-Z0-9]*[$%]?\s*(\([^)]*\))?\s*=")
+
+
 def lint_source(source: str) -> list[Issue]:
     issues: list[Issue] = []
     try:
@@ -295,6 +334,11 @@ def lint_source(source: str) -> list[Issue]:
             add(f"characters the Apple II can't type or show: {''.join(bad)!r}")
 
         literal = {k for it in ln.items if it.in_literal for k in range(it.start, it.end)}
+        if not any(it.is_token and it.value == T_REM for it in ln.items):
+            for m in re.finditer(r'"([^"]*)"', ln.text):
+                if len(m.group(1)) > 40:
+                    add(f'string of {len(m.group(1))} characters wraps on the 40-column screen',
+                        "warning")
         if any(c.islower() for k, c in enumerate(ln.text) if k not in literal):
             add("lowercase outside strings/REM: Applesoft keywords must be uppercase")
 
@@ -325,6 +369,19 @@ def lint_source(source: str) -> list[Issue]:
                 add("AT keyword outside DRAW/XDRAW: probably a name like A next to T")
 
         toks = ln.items
+        in_data = False
+        quoted = False
+        for it in toks:
+            if it.is_token and it.value == T_DATA:
+                in_data, quoted = True, False
+            elif in_data and it.value == ord('"'):
+                quoted = not quoted
+            elif in_data and not quoted and it.value == ord(":"):
+                in_data = False
+                nxt = next((x for x in toks if x.start > it.start and x.value != 32), None)
+                if nxt is not None and not nxt.is_token and not _ASSIGN.match(ln.text[it.start + 1:]):
+                    add("':' ends the DATA statement, so the rest of the line isn't data; "
+                        "put the item in quotes")
         for k, it in enumerate(toks):
             if it.is_token and it.value == T_FOR:
                 rest = "".join(chr(t.value) for t in toks[k + 1:k + 4] if not t.is_token)
